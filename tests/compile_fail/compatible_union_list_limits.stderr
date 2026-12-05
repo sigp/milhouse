@@ -1,0 +1,13 @@
+error[E0080]: evaluation panicked: EIP-8016 illegal type: options `Short` (selector 1) and `Long` (selector 2) of compatible union `Payload` have incompatible Merkleization
+  --> tests/compile_fail/compatible_union_list_limits.rs:16:10
+   |
+16 | #[derive(TreeHash)]
+   |          ^^^^^^^^ evaluation of `<Payload as tree_hash::TreeHash>::MERKLE_SHAPE::{constant#0}` failed here
+
+note: erroneous constant encountered
+  --> tests/compile_fail/compatible_union_list_limits.rs:16:10
+   |
+16 | #[derive(TreeHash)]
+   |          ^^^^^^^^
+   |
+   = note: this note originates in the derive macro `TreeHash` (in Nightly builds, run with -Z macro-backtrace for more info)

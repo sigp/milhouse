@@ -28,3 +28,12 @@ path = "fuzz_targets/list.rs"
 test = false
 doc = false
 bench = false
+
+# TODO: drop this section, as in the root manifest, once tree_hash releases `TreeHash::MERKLE_SHAPE` (sigp/tree_hash#55).
+# The tree_hash rev follows the head of sigp/tree_hash#55.
+# That change needs an unreleased ethereum_ssz, pinned here to the revision tree_hash itself uses.
+[patch.crates-io]
+tree_hash = { git = "https://github.com/sigp/tree_hash", rev = "c3aec8ee0719f162619ace775985ba37072a0b59" }
+tree_hash_derive = { git = "https://github.com/sigp/tree_hash", rev = "c3aec8ee0719f162619ace775985ba37072a0b59" }
+ethereum_ssz = { git = "https://github.com/sigp/ethereum_ssz", rev = "258380e245c0b1281efbe10923894321eba99738" }
+ethereum_ssz_derive = { git = "https://github.com/sigp/ethereum_ssz", rev = "258380e245c0b1281efbe10923894321eba99738" }

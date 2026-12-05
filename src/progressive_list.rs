@@ -9,7 +9,7 @@ use itertools::process_results;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ssz::{BYTES_PER_LENGTH_OFFSET, Decode, Encode, SszEncoder, TryFromIter};
 use std::convert::TryFrom;
-use tree_hash::{Hash256, PackedEncoding, TreeHash};
+use tree_hash::{Hash256, MerkleShape, PackedEncoding, TreeHash};
 use vec_map::VecMap;
 
 #[derive(Debug, Clone, Educe)]
@@ -276,6 +276,9 @@ impl<'a, T: Value, U: UpdateMap<T>> IntoIterator for &'a ProgressiveList<T, U> {
 }
 
 impl<T: Value + Send + Sync, U: UpdateMap<T>> TreeHash for ProgressiveList<T, U> {
+    // The tree is progressive and the root mixes in the length, as EIP-7916 does for `ProgressiveList[type]`.
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::progressive_list(T::MERKLE_SHAPE);
+
     fn tree_hash_type() -> tree_hash::TreeHashType {
         tree_hash::TreeHashType::List
     }

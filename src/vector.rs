@@ -14,7 +14,7 @@ use ssz::{BYTES_PER_LENGTH_OFFSET, Decode, Encode, SszEncoder, TryFromIter};
 use std::collections::BTreeMap;
 use std::convert::TryFrom;
 use std::marker::PhantomData;
-use tree_hash::{Hash256, PackedEncoding};
+use tree_hash::{Hash256, MerkleShape, PackedEncoding};
 use typenum::Unsigned;
 use vec_map::VecMap;
 
@@ -274,6 +274,15 @@ impl<T: Default + Value, N: Unsigned, U: UpdateMap<T>> Default for Vector<T, N, 
 }
 
 impl<T: Value + Send + Sync, N: Unsigned, U: UpdateMap<T>> tree_hash::TreeHash for Vector<T, N, U> {
+    // The tree pads the elements to the length `N` and the root mixes in nothing, as SSZ does for `Vector[type, N]`.
+    //
+    // SSZ forbids `Vector[type, 0]`, so an empty vector has no shape and keeps the opaque one.
+    const MERKLE_SHAPE: &'static MerkleShape = if N::USIZE == 0 {
+        &MerkleShape::opaque()
+    } else {
+        &MerkleShape::vector(T::MERKLE_SHAPE, N::USIZE)
+    };
+
     fn tree_hash_type() -> tree_hash::TreeHashType {
         tree_hash::TreeHashType::Vector
     }

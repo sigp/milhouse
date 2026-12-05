@@ -16,7 +16,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, ser::SerializeSeq}
 use ssz::{BYTES_PER_LENGTH_OFFSET, Decode, Encode, SszEncoder, TryFromIter};
 use std::collections::BTreeMap;
 use std::marker::PhantomData;
-use tree_hash::{Hash256, PackedEncoding, TreeHash};
+use tree_hash::{Hash256, MerkleShape, PackedEncoding, TreeHash};
 use typenum::Unsigned;
 use vec_map::VecMap;
 #[derive(Debug, Clone, Educe)]
@@ -373,6 +373,9 @@ impl<T: Value + Send + Sync, N: Unsigned, U: UpdateMap<T>> List<T, N, U> {
 }
 
 impl<T: Value + Send + Sync, N: Unsigned, U: UpdateMap<T>> TreeHash for List<T, N, U> {
+    // The tree pads the elements to the limit `N` and the root mixes in the length, as SSZ does for `List[type, N]`.
+    const MERKLE_SHAPE: &'static MerkleShape = &MerkleShape::list(T::MERKLE_SHAPE, N::USIZE);
+
     fn tree_hash_type() -> tree_hash::TreeHashType {
         tree_hash::TreeHashType::List
     }
