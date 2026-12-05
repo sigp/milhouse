@@ -4,6 +4,7 @@ mod any_list;
 mod builder;
 mod iterator;
 mod mem;
+mod merkle_shape;
 mod packed;
 mod pop_front;
 mod prog;
