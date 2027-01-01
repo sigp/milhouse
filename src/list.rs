@@ -8,8 +8,6 @@ use crate::tree::RebaseAction;
 use crate::update_map::MaxMap;
 use crate::utils::{Length, compute_level, int_log, opt_packing_depth, updated_length};
 use crate::{Arc, Cow, Error, Tree, UpdateMap, Value};
-#[cfg(feature = "arbitrary")]
-use arbitrary::Arbitrary;
 use educe::Educe;
 use itertools::process_results;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, ser::SerializeSeq};
@@ -21,30 +19,17 @@ use typenum::Unsigned;
 use vec_map::VecMap;
 #[derive(Debug, Clone, Educe)]
 #[educe(PartialEq(bound(T: Value, N: Unsigned, U: UpdateMap<T> + PartialEq)))]
-#[cfg_attr(
-    feature = "arbitrary",
-    derive(Arbitrary),
-    arbitrary(bound = "T: Arbitrary<'arbitrary> + Value"),
-    arbitrary(bound = "N: Unsigned, U: Arbitrary<'arbitrary> + UpdateMap<T> + PartialEq")
-)]
 pub struct List<T: Value, N: Unsigned, U: UpdateMap<T> = MaxMap<VecMap<T>>> {
     pub(crate) interface: Interface<T, ListInner<T, N>, U>,
 }
 
 #[derive(Debug, Clone, Educe)]
 #[educe(PartialEq(bound(T: Value, N: Unsigned)))]
-#[cfg_attr(
-    feature = "arbitrary",
-    derive(Arbitrary),
-    arbitrary(bound = "T: Arbitrary<'arbitrary> + Value, N: Unsigned")
-)]
 pub struct ListInner<T: Value, N: Unsigned> {
-    #[cfg_attr(feature = "arbitrary", arbitrary(with = crate::utils::arb_arc))]
     pub(crate) tree: Arc<Tree<T>>,
     pub(crate) length: Length,
     pub(crate) depth: usize,
     pub(crate) packing_depth: usize,
-    #[cfg_attr(feature = "arbitrary", arbitrary(default))]
     _phantom: PhantomData<N>,
 }
 
@@ -391,6 +376,23 @@ impl<T: Value + Send + Sync, N: Unsigned, U: UpdateMap<T>> TreeHash for List<T, 
 
         let root = self.interface.backing.tree.tree_hash();
         tree_hash::mix_in_length(&root, self.len())
+    }
+}
+
+#[cfg(feature = "arbitrary")]
+impl<'a, T, N, U> arbitrary::Arbitrary<'a> for List<T, N, U>
+where
+    T: arbitrary::Arbitrary<'a> + Value,
+    N: Unsigned,
+    U: UpdateMap<T>,
+{
+    fn arbitrary(u: &mut arbitrary::Unstructured<'a>) -> arbitrary::Result<Self> {
+        // Build from elements so the backing tree, depth and length are always consistent.
+        let len = u.arbitrary_len::<T>()?.min(N::to_usize());
+        let vec = (0..len)
+            .map(|_| T::arbitrary(u))
+            .collect::<arbitrary::Result<Vec<T>>>()?;
+        Self::new(vec).map_err(|_| arbitrary::Error::IncorrectFormat)
     }
 }
 

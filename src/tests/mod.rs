@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 mod any_list;
+mod arbitrary;
 mod builder;
 mod iterator;
 mod mem;

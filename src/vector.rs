@@ -6,8 +6,6 @@ use crate::tree::RebaseAction;
 use crate::update_map::MaxMap;
 use crate::utils::Length;
 use crate::{Arc, Cow, Error, List, Tree, UpdateMap, Value};
-#[cfg(feature = "arbitrary")]
-use arbitrary::Arbitrary;
 use educe::Educe;
 use serde::{Deserialize, Serialize};
 use ssz::{BYTES_PER_LENGTH_OFFSET, Decode, Encode, SszEncoder, TryFromIter};
@@ -24,29 +22,16 @@ use vec_map::VecMap;
 #[serde(into = "List<T, N, U>")]
 #[serde(bound(serialize = "T: Value + Serialize, N: Unsigned, U: UpdateMap<T>"))]
 #[serde(bound(deserialize = "T: Value + Deserialize<'de>, N: Unsigned, U: UpdateMap<T>"))]
-#[cfg_attr(
-    feature = "arbitrary",
-    derive(Arbitrary),
-    arbitrary(bound = "T: Arbitrary<'arbitrary> + Value"),
-    arbitrary(bound = "N: Unsigned, U: Arbitrary<'arbitrary> + UpdateMap<T>")
-)]
 pub struct Vector<T: Value, N: Unsigned, U: UpdateMap<T> = MaxMap<VecMap<T>>> {
     pub(crate) interface: Interface<T, VectorInner<T, N>, U>,
 }
 
 #[derive(Debug, Educe, Clone)]
 #[educe(PartialEq(bound(T: Value, N: Unsigned)))]
-#[cfg_attr(
-    feature = "arbitrary",
-    derive(Arbitrary),
-    arbitrary(bound = "T: Arbitrary<'arbitrary> + Value, N: Unsigned")
-)]
 pub struct VectorInner<T: Value, N: Unsigned> {
-    #[cfg_attr(feature = "arbitrary", arbitrary(with = crate::utils::arb_arc))]
     pub(crate) tree: Arc<Tree<T>>,
     pub(crate) depth: usize,
     packing_depth: usize,
-    #[cfg_attr(feature = "arbitrary", arbitrary(default))]
     _phantom: PhantomData<N>,
 }
 
@@ -306,6 +291,22 @@ where
         I: IntoIterator<Item = T>,
     {
         Vector::try_from_iter(iter)
+    }
+}
+
+#[cfg(feature = "arbitrary")]
+impl<'a, T, N, U> arbitrary::Arbitrary<'a> for Vector<T, N, U>
+where
+    T: arbitrary::Arbitrary<'a> + Value,
+    N: Unsigned,
+    U: UpdateMap<T>,
+{
+    fn arbitrary(u: &mut arbitrary::Unstructured<'a>) -> arbitrary::Result<Self> {
+        // Build from exactly `N` elements so the backing tree is always full.
+        let vec = (0..N::to_usize())
+            .map(|_| T::arbitrary(u))
+            .collect::<arbitrary::Result<Vec<T>>>()?;
+        Self::new(vec).map_err(|_| arbitrary::Error::IncorrectFormat)
     }
 }
 
